@@ -1,8 +1,5 @@
--- VERO VD HUB — main.lua
+-- FLAPS HUB — standalone, no external deps
 -- Violence District, Delta Android
--- UI: Rayfield (mobile-friendly)
-
-local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -14,385 +11,182 @@ local Config = {
     ESP = { enabled = true, health = true, distance = true, max = 1000 },
     Aimbot = { enabled = false, fov = 120, smooth = 0.2, part = "Head", wall = true },
     Movement = { speed = false, speedVal = 60, jump = false, jumpVal = 80, fly = false, flyVal = 80 },
-    Combat = { antiStun = false, autoParry = false, reach = false, reachVal = 14 },
+    Combat = { antiStun = false, autoParry = false },
 }
 
-local Window = Rayfield:CreateWindow({
-    Name = "Vero VD Hub",
-    LoadingTitle = "Vero Hub",
-    LoadingSubtitle = "Violence District",
-    ConfigurationSaving = { Enabled = true, FileName = "VeroVD" },
-    KeySystem = false,
-})
+-- ============ UI ============
+local parentGui = (gethui and gethui()) or LocalPlayer:WaitForChild("PlayerGui")
 
--- ============ VISUAL TAB ============
-local VisTab = Window:CreateTab("Visual", nil)
-VisTab:CreateToggle({
-    Name = "Player ESP",
-    CurrentValue = Config.ESP.enabled,
-    Flag = "esp",
-    Callback = function(v) Config.ESP.enabled = v end,
-})
-VisTab:CreateToggle({
-    Name = "Health Bar",
-    CurrentValue = Config.ESP.health,
-    Flag = "esp_hp",
-    Callback = function(v) Config.ESP.health = v end,
-})
-VisTab:CreateSlider({
-    Name = "ESP Range",
-    Range = {100, 3000},
-    Increment = 50,
-    CurrentValue = 1000,
-    Flag = "esp_range",
-    Callback = function(v) Config.ESP.max = v end,
-})
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FlapsHub"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = parentGui
 
--- ============ AIMBOT TAB ============
-local AimTab = Window:CreateTab("Aimbot", nil)
-AimTab:CreateToggle({
-    Name = "Aimbot (Hold RMB)",
-    CurrentValue = false,
-    Flag = "aim",
-    Callback = function(v) Config.Aimbot.enabled = v end,
-})
-AimTab:CreateSlider({
-    Name = "FOV",
-    Range = {20, 400},
-    Increment = 10,
-    CurrentValue = 120,
-    Flag = "aim_fov",
-    Callback = function(v) Config.Aimbot.fov = v end,
-})
-AimTab:CreateSlider({
-    Name = "Smooth",
-    Range = {0, 1},
-    Increment = 0.05,
-    CurrentValue = 0.2,
-    Flag = "aim_smooth",
-    Callback = function(v) Config.Aimbot.smooth = v end,
-})
-AimTab:CreateToggle({
-    Name = "Wall Check",
-    CurrentValue = true,
-    Flag = "aim_wall",
-    Callback = function(v) Config.Aimbot.wall = v end,
-})
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.new(0, 360, 0, 480)
+Main.Position = UDim2.new(0.5, -180, 0.5, -240)
+Main.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+Main.Parent = ScreenGui
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
 
--- ============ MOVEMENT TAB ============
-local MoveTab = Window:CreateTab("Movement", nil)
-MoveTab:CreateToggle({
-    Name = "Speed",
-    CurrentValue = false,
-    Flag = "spd",
-    Callback = function(v) Config.Movement.speed = v end,
-})
-MoveTab:CreateSlider({
-    Name = "Speed Value",
-    Range = {16, 200},
-    Increment = 1,
-    CurrentValue = 60,
-    Flag = "spd_val",
-    Callback = function(v) Config.Movement.speedVal = v end,
-})
-MoveTab:CreateToggle({
-    Name = "Jump Power",
-    CurrentValue = false,
-    Flag = "jmp",
-    Callback = function(v) Config.Movement.jump = v end,
-})
-MoveTab:CreateSlider({
-    Name = "Jump Value",
-    Range = {50, 300},
-    Increment = 5,
-    CurrentValue = 80,
-    Flag = "jmp_val",
-    Callback = function(v) Config.Movement.jumpVal = v end,
-})
-MoveTab:CreateToggle({
-    Name = "Fly",
-    CurrentValue = false,
-    Flag = "fly",
-    Callback = function(v) Config.Movement.fly = v end,
-})
-MoveTab:CreateSlider({
-    Name = "Fly Speed",
-    Range = {20, 300},
-    Increment = 5,
-    CurrentValue = 80,
-    Flag = "fly_val",
-    Callback = function(v) Config.Movement.flyVal = v end,
-})
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 36)
+Title.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+Title.BorderSizePixel = 0
+Title.Text = "  FLAPS HUB — Violence District"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 14
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Main
+Instance.new("UICorner", Title).CornerRadius = UDim.new(0, 10)
 
--- ============ COMBAT TAB ============
-local CombatTab = Window:CreateTab("Combat", nil)
-CombatTab:CreateToggle({
-    Name = "Anti Stun",
-    CurrentValue = false,
-    Flag = "stun",
-    Callback = function(v) Config.Combat.antiStun = v end,
-})
-CombatTab:CreateToggle({
-    Name = "Auto Parry",
-    CurrentValue = false,
-    Flag = "parry",
-    Callback = function(v) Config.Combat.autoParry = v end,
-})
-CombatTab:CreateToggle({
-    Name = "Reach",
-    CurrentValue = false,
-    Flag = "reach",
-    Callback = function(v) Config.Combat.reach = v end,
-})
-CombatTab:CreateSlider({
-    Name = "Reach Studs",
-    Range = {5, 40},
-    Increment = 1,
-    CurrentValue = 14,
-    Flag = "reach_val",
-    Callback = function(v) Config.Combat.reachVal = v end,
-})
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -34, 0, 3)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 14
+CloseBtn.Parent = Title
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+CloseBtn.MouseButton1Click:Connect(function() Main.Visible = false end)
 
--- ============ HELPERS ============
-local function alive(plr)
-    local c = plr.Character
-    if not c then return false end
-    local h = c:FindFirstChildOfClass("Humanoid")
-    return h and h.Health > 0
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Size = UDim2.new(1, -16, 1, -50)
+Scroll.Position = UDim2.new(0, 8, 0, 42)
+Scroll.BackgroundTransparency = 1
+Scroll.BorderSizePixel = 0
+Scroll.ScrollBarThickness = 4
+Scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+Scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Scroll.Parent = Main
+local List = Instance.new("UIListLayout", Scroll)
+List.Padding = UDim.new(0, 6)
+List.SortOrder = Enum.SortOrder.LayoutOrder
+
+local function Section(text)
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.new(1, 0, 0, 22)
+    l.BackgroundTransparency = 1
+    l.Text = text
+    l.TextColor3 = Color3.fromRGB(120, 200, 255)
+    l.Font = Enum.Font.GothamBold
+    l.TextSize = 12
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.Parent = Scroll
 end
 
-local function getHRP(plr)
-    local c = plr.Character
-    return c and c:FindFirstChild("HumanoidRootPart")
-end
-
-local function getPart(plr, name)
-    local c = plr.Character
-    if not c then return nil end
-    return c:FindFirstChild(name) or c:FindFirstChild("HumanoidRootPart")
-end
-
-local function visible(part)
-    local cam = Workspace.CurrentCamera
-    local ray = Ray.new(cam.CFrame.Position, (part.Position - cam.CFrame.Position).Unit * 500)
-    local hit = Workspace:FindPartOnRayWithIgnoreList(ray, {LocalPlayer.Character, part.Parent})
-    return hit == nil
-end
-
--- ============ ESP ============
-local espCache = {}
-
-local function createESP(plr)
-    local box = Instance.new("BoxHandleAdornment")
-    box.Name = "VeroESP"
-    box.AlwaysOnTop = true
-    box.Transparency = 0.4
-    box.Size = Vector3.new(4, 6, 4)
-    box.Color3 = Color3.fromRGB(255, 40, 40)
-    box.Parent = (gethui and gethui()) or game:GetService("CoreGui")
-
-    local hb = Instance.new("BillboardGui")
-    hb.Name = "VeroHB"
-    hb.Size = UDim2.new(0, 200, 0, 50)
-    hb.StudsOffset = Vector3.new(0, 3.5, 0)
-    hb.AlwaysOnTop = true
-    hb.Parent = (gethui and gethui()) or game:GetService("CoreGui")
-
-    local bar = Instance.new("Frame", hb)
-    bar.Size = UDim2.new(0, 100, 0, 6)
-    bar.Position = UDim2.new(0.5, -50, 0, 0)
-    bar.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-    bar.BorderSizePixel = 0
-
-    local fill = Instance.new("Frame", bar)
-    fill.Size = UDim2.new(1, 0, 1, 0)
-    fill.BackgroundColor3 = Color3.fromRGB(0, 255, 120)
-    fill.BorderSizePixel = 0
-
-    local dist = Instance.new("TextLabel", hb)
-    dist.Size = UDim2.new(1, 0, 0, 16)
-    dist.Position = UDim2.new(0, 0, 0, 10)
-    dist.BackgroundTransparency = 1
-    dist.TextColor3 = Color3.fromRGB(255, 255, 255)
-    dist.Font = Enum.Font.GothamBold
-    dist.TextSize = 11
-
-    espCache[plr] = { box = box, hb = hb, fill = fill, dist = dist }
-end
-
-Players.PlayerAdded:Connect(function(p) task.wait(1); if p ~= LocalPlayer then createESP(p) end end)
-for _, p in ipairs(Players:GetPlayers()) do
-    if p ~= LocalPlayer then createESP(p) end
-end
-Players.PlayerRemoving:Connect(function(p)
-    local c = espCache[p]
-    if c then
-        if c.box then c.box:Destroy() end
-        if c.hb then c.hb:Destroy() end
-        espCache[p] = nil
+local function Toggle(name, default, cb)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 32)
+    btn.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+    btn.BorderSizePixel = 0
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 12
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.Parent = Scroll
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    local state = default
+    local function upd()
+        btn.Text = "  " .. name .. (state and "   [ON]" or "   [OFF]")
+        btn.TextColor3 = state and Color3.fromRGB(120, 255, 160) or Color3.fromRGB(200, 200, 200)
     end
-end)
+    upd()
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        upd()
+        if cb then cb(state) end
+    end)
+end
 
--- ============ LOOPS ============
-RunService.RenderStepped:Connect(function()
-    if not Config.ESP.enabled then
-        for _, c in pairs(espCache) do
-            if c.box then c.box.Adornee = nil end
-            if c.hb then c.hb.Enabled = false end
--- FLAPS HUB — main.lua
--- Violence District, Delta Android
--- UI: Rayfield
+local function Slider(name, minV, maxV, defV, cb)
+    local holder = Instance.new("Frame")
+    holder.Size = UDim2.new(1, 0, 0, 46)
+    holder.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+    holder.BorderSizePixel = 0
+    holder.Parent = Scroll
+    Instance.new("UICorner", holder).CornerRadius = UDim.new(0, 6)
 
-local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -16, 0, 18)
+    lbl.Position = UDim2.new(0, 8, 0, 4)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = name .. ": " .. defV
+    lbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 12
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = holder
 
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local Workspace = game:GetService("Workspace")
-local LocalPlayer = Players.LocalPlayer
+    local bar = Instance.new("Frame")
+    bar.Size = UDim2.new(1, -16, 0, 8)
+    bar.Position = UDim2.new(0, 8, 0, 30)
+    bar.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    bar.BorderSizePixel = 0
+    bar.Parent = holder
+    Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 4)
 
-local Config = {
-    ESP = { enabled = true, health = true, distance = true, max = 1000 },
-    Aimbot = { enabled = false, fov = 120, smooth = 0.2, part = "Head", wall = true },
-    Movement = { speed = false, speedVal = 60, jump = false, jumpVal = 80, fly = false, flyVal = 80 },
-    Combat = { antiStun = false, autoParry = false, reach = false, reachVal = 14 },
-}
+    local fill = Instance.new("Frame")
+    fill.Size = UDim2.new((defV - minV) / (maxV - minV), 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(120, 200, 255)
+    fill.BorderSizePixel = 0
+    fill.Parent = bar
+    Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 4)
 
-local Window = Rayfield:CreateWindow({
-    Name = "Flaps Hub",
-    LoadingTitle = "Flaps Hub",
-    LoadingSubtitle = "Violence District",
-    ConfigurationSaving = { Enabled = true, FileName = "FlapsHub" },
-    KeySystem = false,
-})
+    local dragging = false
+    local function setVal(x)
+        local rel = math.clamp((x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+        local v = minV + (maxV - minV) * rel
+        v = math.floor(v * 10 + 0.5) / 10
+        fill.Size = UDim2.new(rel, 0, 1, 0)
+        lbl.Text = name .. ": " .. v
+        if cb then cb(v) end
+    end
+    bar.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            setVal(i.Position.X)
+        end
+    end)
+    bar.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+    end)
+    UserInputService.InputChanged:Connect(function(i)
+        if dragging and i.UserInputType == Enum.UserInputType.MouseMovement then
+            setVal(i.Position.X)
+        end
+    end)
+end
 
--- ============ VISUAL TAB ============
-local VisTab = Window:CreateTab("Visual", nil)
-VisTab:CreateToggle({
-    Name = "Player ESP",
-    CurrentValue = Config.ESP.enabled,
-    Flag = "esp",
-    Callback = function(v) Config.ESP.enabled = v end,
-})
-VisTab:CreateToggle({
-    Name = "Health Bar",
-    CurrentValue = Config.ESP.health,
-    Flag = "esp_hp",
-    Callback = function(v) Config.ESP.health = v end,
-})
-VisTab:CreateSlider({
-    Name = "ESP Range",
-    Range = {100, 3000},
-    Increment = 50,
-    CurrentValue = 1000,
-    Flag = "esp_range",
-    Callback = function(v) Config.ESP.max = v end,
-})
+-- ============ UI BUILD ============
+Section("VISUAL")
+Toggle("Player ESP", Config.ESP.enabled, function(v) Config.ESP.enabled = v end)
+Toggle("Health Bar", Config.ESP.health, function(v) Config.ESP.health = v end)
+Slider("ESP Range", 100, 3000, 1000, function(v) Config.ESP.max = v end)
 
--- ============ AIMBOT TAB ============
-local AimTab = Window:CreateTab("Aimbot", nil)
-AimTab:CreateToggle({
-    Name = "Aimbot (Hold RMB)",
-    CurrentValue = false,
-    Flag = "aim",
-    Callback = function(v) Config.Aimbot.enabled = v end,
-})
-AimTab:CreateSlider({
-    Name = "FOV",
-    Range = {20, 400},
-    Increment = 10,
-    CurrentValue = 120,
-    Flag = "aim_fov",
-    Callback = function(v) Config.Aimbot.fov = v end,
-})
-AimTab:CreateSlider({
-    Name = "Smooth",
-    Range = {0, 1},
-    Increment = 0.05,
-    CurrentValue = 0.2,
-    Flag = "aim_smooth",
-    Callback = function(v) Config.Aimbot.smooth = v end,
-})
-AimTab:CreateToggle({
-    Name = "Wall Check",
-    CurrentValue = true,
-    Flag = "aim_wall",
-    Callback = function(v) Config.Aimbot.wall = v end,
-})
+Section("AIMBOT")
+Toggle("Aimbot (hold RMB)", Config.Aimbot.enabled, function(v) Config.Aimbot.enabled = v end)
+Slider("FOV", 20, 400, 120, function(v) Config.Aimbot.fov = v end)
+Slider("Smooth", 0, 1, 0.2, function(v) Config.Aimbot.smooth = v end)
+Toggle("Wall Check", Config.Aimbot.wall, function(v) Config.Aimbot.wall = v end)
 
--- ============ MOVEMENT TAB ============
-local MoveTab = Window:CreateTab("Movement", nil)
-MoveTab:CreateToggle({
-    Name = "Speed",
-    CurrentValue = false,
-    Flag = "spd",
-    Callback = function(v) Config.Movement.speed = v end,
-})
-MoveTab:CreateSlider({
-    Name = "Speed Value",
-    Range = {16, 200},
-    Increment = 1,
-    CurrentValue = 60,
-    Flag = "spd_val",
-    Callback = function(v) Config.Movement.speedVal = v end,
-})
-MoveTab:CreateToggle({
-    Name = "Jump Power",
-    CurrentValue = false,
-    Flag = "jmp",
-    Callback = function(v) Config.Movement.jump = v end,
-})
-MoveTab:CreateSlider({
-    Name = "Jump Value",
-    Range = {50, 300},
-    Increment = 5,
-    CurrentValue = 80,
-    Flag = "jmp_val",
-    Callback = function(v) Config.Movement.jumpVal = v end,
-})
-MoveTab:CreateToggle({
-    Name = "Fly",
-    CurrentValue = false,
-    Flag = "fly",
-    Callback = function(v) Config.Movement.fly = v end,
-})
-MoveTab:CreateSlider({
-    Name = "Fly Speed",
-    Range = {20, 300},
-    Increment = 5,
-    CurrentValue = 80,
-    Flag = "fly_val",
-    Callback = function(v) Config.Movement.flyVal = v end,
-})
+Section("MOVEMENT")
+Toggle("Speed", Config.Movement.speed, function(v) Config.Movement.speed = v end)
+Slider("Speed Value", 16, 200, 60, function(v) Config.Movement.speedVal = v end)
+Toggle("Jump Power", Config.Movement.jump, function(v) Config.Movement.jump = v end)
+Slider("Jump Value", 50, 300, 80, function(v) Config.Movement.jumpVal = v end)
+Toggle("Fly", Config.Movement.fly, function(v) Config.Movement.fly = v end)
+Slider("Fly Speed", 20, 300, 80, function(v) Config.Movement.flyVal = v end)
 
--- ============ COMBAT TAB ============
-local CombatTab = Window:CreateTab("Combat", nil)
-CombatTab:CreateToggle({
-    Name = "Anti Stun",
-    CurrentValue = false,
-    Flag = "stun",
-    Callback = function(v) Config.Combat.antiStun = v end,
-})
-CombatTab:CreateToggle({
-    Name = "Auto Parry",
-    CurrentValue = false,
-    Flag = "parry",
-    Callback = function(v) Config.Combat.autoParry = v end,
-})
-CombatTab:CreateToggle({
-    Name = "Reach",
-    CurrentValue = false,
-    Flag = "reach",
-    Callback = function(v) Config.Combat.reach = v end,
-})
-CombatTab:CreateSlider({
-    Name = "Reach Studs",
-    Range = {5, 40},
-    Increment = 1,
-    CurrentValue = 14,
-    Flag = "reach_val",
-    Callback = function(v) Config.Combat.reachVal = v end,
-})
+Section("COMBAT")
+Toggle("Anti Stun", Config.Combat.antiStun, function(v) Config.Combat.antiStun = v end)
 
 -- ============ HELPERS ============
 local function alive(plr)
@@ -430,14 +224,14 @@ local function createESP(plr)
     box.Transparency = 0.4
     box.Size = Vector3.new(4, 6, 4)
     box.Color3 = Color3.fromRGB(255, 40, 40)
-    box.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+    box.Parent = parentGui
 
     local hb = Instance.new("BillboardGui")
     hb.Name = "FlapsHB"
     hb.Size = UDim2.new(0, 200, 0, 50)
     hb.StudsOffset = Vector3.new(0, 3.5, 0)
     hb.AlwaysOnTop = true
-    hb.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+    hb.Parent = parentGui
 
     local bar = Instance.new("Frame", hb)
     bar.Size = UDim2.new(0, 100, 0, 6)
@@ -505,7 +299,10 @@ RunService.RenderStepped:Connect(function()
             local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
             if hum and Config.ESP.health then
                 c.fill.Size = UDim2.new(math.clamp(hum.Health / hum.MaxHealth, 0, 1), 0, 1, 0)
-                c.fill.BackgroundColor3 = Color3.fromRGB(255 * (1 - hum.Health / hum.MaxHealth), 255 * (hum.Health / hum.MaxHealth), 60)
+                c.fill.BackgroundColor3 = Color3.fromRGB(
+                    255 * (1 - hum.Health / hum.MaxHealth),
+                    255 * (hum.Health / hum.MaxHealth),
+                    60)
             end
             c.dist.Text = string.format("%d studs", math.floor(d))
         end
@@ -536,7 +333,7 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
--- Movement & Combat
+-- Movement
 RunService.Heartbeat:Connect(function()
     local char = LocalPlayer.Character
     if not char then return end
@@ -549,7 +346,6 @@ RunService.Heartbeat:Connect(function()
         hum.JumpPower = Config.Movement.jumpVal
         if not hum.UseJumpPower then hum.UseJumpPower = true end
     end
-
     if Config.Movement.fly then
         local move = Vector3.zero
         local cam = Workspace.CurrentCamera
@@ -578,4 +374,17 @@ spawn(function()
     end
 end)
 
-print("[Flaps Hub] Loaded — Violence District.")
+-- Toggle UI: tombol kecil kalau ketutup
+local OpenBtn = Instance.new("TextButton")
+OpenBtn.Size = UDim2.new(0, 80, 0, 30)
+OpenBtn.Position = UDim2.new(0, 10, 0.5, 0)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+OpenBtn.Text = "FLAPS"
+OpenBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+OpenBtn.Font = Enum.Font.GothamBold
+OpenBtn.TextSize = 12
+OpenBtn.Parent = ScreenGui
+Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(0, 6)
+OpenBtn.MouseButton1Click:Connect(function() Main.Visible = not Main.Visible end)
+
+print("[Flaps Hub] Loaded — standalone, no external deps.")

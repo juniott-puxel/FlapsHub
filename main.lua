@@ -1,19 +1,14 @@
 -- ═══════════════════════════════════════════════════════════
--- FLAPS HUB v7 — VIOLENCE DISTRICT (LEENZ STYLE)
+-- FLAPS HUB v7.1 — VIOLENCE DISTRICT (LEENZ STYLE + BOT SUPPORT)
 -- Fitur: Survivor, Killer, Item, Visual, Exclusive
 -- ═══════════════════════════════════════════════════════════
-
-local TARGET_PLACE_ID = 6739698191
-if game.PlaceId ~= TARGET_PLACE_ID then
-    return warn("[Flaps Hub] Bukan Violence District!")
-end
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local LocalPlayer = Players.LocalPlayer
 
--- UI Framework (Sederhana, ringan, mirip Leenz)
+-- UI Framework
 local Gui = Instance.new("ScreenGui")
 Gui.Name = "FlapsHubV7"
 Gui.ResetOnSpawn = false
@@ -29,7 +24,6 @@ Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 8)
 
 -- Tabs (Sidebar Kiri)
 local Tabs = {"Survivor", "Killer", "Item", "Exclusive", "Visual"}
-local CurrentTab = "Survivor"
 
 local Side = Instance.new("Frame", Main)
 Side.Size = UDim2.new(0, 120, 1, 0)
@@ -47,26 +41,11 @@ Content.AutomaticCanvasSize = Enum.AutomaticSize.Y
 
 -- Fitur Config
 local Config = {
-    -- Survivor
-    AutoSkill = false,
-    LegitSkill = false,
-    GodMode = false,
-    FastBandage = false,
-    -- Killer
-    SilentAimButcher = false,
-    SilentAimVeil = false,
-    FastBreak = false,
-    -- Item
-    ToFSilentAim = false,
-    FlashlightAim = false,
-    -- Visual
-    ESP = true,
-    PumpkinESP = false,
-    TrapESP = false,
-    -- Exclusive
-    InvisibleMode = false,
-    FakeLag = false,
-    FastZigzag = false
+    AutoSkill = false, LegitSkill = false, GodMode = false, FastBandage = false,
+    SilentAimButcher = false, SilentAimVeil = false, FastBreak = false,
+    ToFSilentAim = false, FlashlightAim = false,
+    ESP = true, PumpkinESP = false, TrapESP = false,
+    InvisibleMode = false, FakeLag = false, FastZigzag = false
 }
 
 -- Helper UI: Toggle
@@ -109,7 +88,7 @@ local function RenderTab(tabName)
         AddToggle("Twist of Fate Aim", "ToFSilentAim")
         AddToggle("Flashlight Aim", "FlashlightAim")
     elseif tabName == "Visual" then
-        AddToggle("Player ESP", "ESP")
+        AddToggle("Player & Bot ESP", "ESP")
         AddToggle("Pumpkin ESP", "PumpkinESP")
         AddToggle("Trap ESP", "TrapESP")
     elseif tabName == "Exclusive" then
@@ -144,14 +123,13 @@ end
 RenderTab("Survivor")
 
 -- ═══════════════════════════════════════════════════════════
--- LOGIKA FITUR (CARA KERJA)
+-- LOGIKA FITUR
 -- ═══════════════════════════════════════════════════════════
 
--- 1. AUTO SKILL & BANDAGE (Loop)
 local loopAccum = 0
 RunService.Heartbeat:Connect(function(dt)
     loopAccum += dt
-    if loopAccum < 0.1 then return end -- Anti-Lag: 10 FPS loop
+    if loopAccum < 0.1 then return end
     loopAccum = 0
 
     local char = LocalPlayer.Character
@@ -159,36 +137,32 @@ RunService.Heartbeat:Connect(function(dt)
     local hum = char:FindFirstChildOfClass("Humanoid")
     if not hum then return end
 
-    -- God Mode (Loop Heal)
+    -- God Mode
     if Config.GodMode then
         hum.Health = hum.MaxHealth
+        hum.PlatformStand = false -- Anti Knock
     end
 
-    -- Auto Skill Check (Deteksi GUI & Spam Klik)
+    -- Auto Skill Check
     if Config.AutoSkill then
         local pg = LocalPlayer:FindFirstChild("PlayerGui")
         if pg then
             for _, gui in ipairs(pg:GetDescendants()) do
                 if gui.Name:lower():find("skill") or gui.Name:lower():find("qte") then
-                    -- Pura-pura nge-klik tombol di GUI (asumsi ada TextButton)
                     for _, btn in ipairs(gui:GetDescendants()) do
-                        if btn:IsA("TextButton") then
-                            pcall(function() btn:Click() end)
-                            -- Atau bisa pakai firesignal(btn.MouseButton1Click)
-                        end
+                        if btn:IsA("TextButton") then pcall(function() btn:Click() end) end
                     end
                 end
             end
         end
     end
 
-    -- Fast Bandage (Percepat animasi pakai Bandage)
+    -- Fast Bandage
     if Config.FastBandage then
         local tool = char:FindFirstChild("Bandage")
         if tool and tool:FindFirstChild("Handle") then
             pcall(function()
                 tool.Handle.CanCollide = false
-                -- Mempercepat animasi jika ada
                 if hum.Animator then
                     for _, track in ipairs(hum.Animator:GetPlayingAnimationTracks()) do
                         track:AdjustSpeed(2)
@@ -199,27 +173,43 @@ RunService.Heartbeat:Connect(function(dt)
     end
 end)
 
--- 2. SILENT AIM (Butcher/Veil/ToF)
+-- ─── SILENT AIM (Bisa Target Bot) ───
 local function getClosestTarget()
     local cam = Workspace.CurrentCamera
     local center = cam.ViewportSize / 2
     local closest, dist = nil, 500
 
+    -- 1. Cek Player Asli
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
             local hrp = plr.Character.HumanoidRootPart
-            local sp = cam:WorldToViewportPoint(hrp.Position)
-            local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
-            if d < dist then
-                dist = d
-                closest = hrp
+            if plr.Character:FindFirstChildOfClass("Humanoid").Health > 0 then
+                local sp = cam:WorldToViewportPoint(hrp.Position)
+                local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+                if d < dist then dist = d closest = hrp end
+            end
+        end
+    end
+
+    -- 2. Cek NPC / Bot
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj ~= LocalPlayer.Character then
+            local hum = obj:FindFirstChildOfClass("Humanoid")
+            local hrp = obj:FindFirstChild("HumanoidRootPart")
+            if hum and hrp and hum.Health > 0 then
+                local isPlayer = Players:GetPlayerFromCharacter(obj)
+                if not isPlayer then
+                    local sp = cam:WorldToViewportPoint(hrp.Position)
+                    local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+                    if d < dist then dist = d closest = hrp end
+                end
             end
         end
     end
     return closest
 end
 
--- Hook Namecall buat nyolek Raycast (Hit Detection) biar ngarah ke musuh
+-- Hook Raycast buat ngarahin peluru
 pcall(function()
     local mt = getrawmetatable(game)
     local oldNamecall = mt.__namecall
@@ -245,32 +235,58 @@ pcall(function()
     if setreadonly then setreadonly(mt, true) end
 end)
 
--- 3. VISUAL ESP (Sederhana)
+-- ─── ESP (Player Merah, Bot Kuning) ───
 local espCache = {}
+local function addESP(obj, color)
+    if not espCache[obj] then
+        local box = Instance.new("BoxHandleAdornment")
+        box.Size = Vector3.new(4, 6, 4)
+        box.AlwaysOnTop = true
+        box.ZIndex = 5
+        box.Transparency = 0.5
+        box.Color3 = color
+        box.Parent = Gui
+        espCache[obj] = box
+    end
+    local hrp = obj:FindFirstChild("HumanoidRootPart")
+    espCache[obj].Adornee = hrp
+end
+
 RunService.RenderStepped:Connect(function()
     if not Config.ESP then
         for _, box in pairs(espCache) do if box then box.Adornee = nil end end
         return
     end
 
+    -- Player ESP (Merah)
     for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LocalPlayer and plr.Character then
-            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
-            if hrp then
-                if not espCache[plr] then
-                    local box = Instance.new("BoxHandleAdornment")
-                    box.Size = Vector3.new(4, 6, 4)
-                    box.AlwaysOnTop = true
-                    box.ZIndex = 5
-                    box.Transparency = 0.5
-                    box.Color3 = Color3.fromRGB(255, 0, 0)
-                    box.Parent = Gui
-                    espCache[plr] = box
-                end
-                espCache[plr].Adornee = hrp
+        if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+            addESP(plr.Character, Color3.fromRGB(255, 0, 0))
+        end
+    end
+
+    -- Bot ESP (Kuning)
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj ~= LocalPlayer.Character then
+            local hum = obj:FindFirstChildOfClass("Humanoid")
+            local hrp = obj:FindFirstChild("HumanoidRootPart")
+            if hum and hrp and hum.Health > 0 and not Players:GetPlayerFromCharacter(obj) then
+                addESP(obj, Color3.fromRGB(255, 255, 0))
             end
         end
     end
 end)
 
-print("[Flaps Hub v7] Loaded — Leenz Features.")
+-- Floating Toggle Button
+local OpenBtn = Instance.new("TextButton")
+OpenBtn.Size = UDim2.new(0, 80, 0, 30)
+OpenBtn.Position = UDim2.new(0, 10, 0.5, -15)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+OpenBtn.Text = "FLAPS"
+OpenBtn.TextColor3 = Color3.new(1,1,1)
+OpenBtn.Font = Enum.Font.GothamBold
+OpenBtn.Parent = Gui
+Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(0, 6)
+OpenBtn.MouseButton1Click:Connect(function() Main.Visible = not Main.Visible end)
+
+print("[Flaps Hub v7.1] Loaded — Bot Targeting & Leenz Features Active.")

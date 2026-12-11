@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════
--- FLAPS HUB v10 — ULTIMATE RAYFIELD (VD WORKING EDITION)
+-- FLAPS HUB v11 — MAX POWER (AUTO GEN, AIM, ESP)
 -- ═══════════════════════════════════════════════════════════
 
 local Players = game:GetService("Players")
@@ -8,102 +8,62 @@ local Workspace = game:GetService("Workspace")
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
--- 1. LOAD RAYFIELD
-local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
-
-local Window = Rayfield:CreateWindow({
-    Name = "Flaps Hub",
-    LoadingTitle = "Flaps Ultimate",
-    LoadingSubtitle = "by Dev Vero",
-    ConfigurationSaving = { Enabled = false },
-    KeySystem = false,
+-- ═══════════════════════════════════════════════════════════
+-- 1. UI WINDUI
+-- ═══════════════════════════════════════════════════════════
+local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/WindUI/main/main.lua"))()
+local Window = WindUI:CreateWindow({
+    Title = "Flaps Hub v11",
+    Author = "Dev Vero",
+    Folder = "FlapsMax",
+    Size = UDim2.fromOffset(580, 420),
+    Theme = "Dark",
+    SideBarWidth = 180,
 })
 
 local Config = {
-    ESP = true,
-    SilentAim = true,
-    SilentFOV = 500,
-    AutoGen = false,
-    LegitGen = true,
-    GodMode = false,
-    WalkSpeed = false,
-    SpeedValue = 50
+    ESP = true, GenESP = true, SilentAim = true, AutoGen = false, LegitGen = true, GodMode = false
 }
 
 -- ═══════════════════════════════════════════════════════════
--- TAB 1: VISUAL (ESP)
+-- 2. TAB UI
 -- ═══════════════════════════════════════════════════════════
-local VisTab = Window:CreateTab("Visual", nil)
-VisTab:CreateToggle({
-    Name = "Player & Bot ESP (Avatar)",
-    CurrentValue = true,
-    Flag = "ESP",
-    Callback = function(Value) Config.ESP = Value end,
-})
-VisTab:CreateToggle({
-    Name = "Generator ESP",
-    CurrentValue = true,
-    Flag = "GenESP",
-    Callback = function(Value) Config.GenESP = Value end,
-})
+local TabVisual = Window:Tab({ Title = "Visual", Icon = "eye" })
+TabVisual:Toggle({ Title = "Player & Bot ESP", Default = true }, function(v) Config.ESP = v end)
+TabVisual:Toggle({ Title = "Generator ESP", Default = true }, function(v) Config.GenESP = v end)
+
+local TabCombat = Window:Tab({ Title = "Combat", Icon = "crosshair" })
+TabCombat:Toggle({ Title = "Silent Aim (Veil/ToF)", Default = true }, function(v) Config.SilentAim = v end)
+TabCombat:Toggle({ Title = "Auto Generator (Max)", Default = false }, function(v) Config.AutoGen = v end)
+TabCombat:Toggle({ Title = "Legit Mode (Anti-Ban)", Default = true }, function(v) Config.LegitGen = v end)
+
+local TabMisc = Window:Tab({ Title = "Misc", Icon = "settings" })
+TabMisc:Toggle({ Title = "God Mode (Anti-Knock)", Default = false }, function(v) Config.GodMode = v end)
 
 -- ═══════════════════════════════════════════════════════════
--- TAB 2: COMBAT (AIM & GEN)
--- ═══════════════════════════════════════════════════════════
-local CombatTab = Window:CreateTab("Combat", nil)
-CombatTab:CreateToggle({
-    Name = "Silent Aim (Veil/ToF/Bot)",
-    CurrentValue = true,
-    Flag = "Aim",
-    Callback = function(Value) Config.SilentAim = Value end,
-})
-CombatTab:CreateToggle({
-    Name = "Auto Generator (Skillcheck)",
-    CurrentValue = false,
-    Flag = "AutoGen",
-    Callback = function(Value) Config.AutoGen = Value end,
-})
-CombatTab:CreateToggle({
-    Name = "Legit Mode (Anti-Ban)",
-    CurrentValue = true,
-    Flag = "Legit",
-    Callback = function(Value) Config.LegitGen = Value end,
-})
-
--- ═══════════════════════════════════════════════════════════
--- TAB 3: EXPLOIT (MISC)
--- ═══════════════════════════════════════════════════════════
-local ExploitTab = Window:CreateTab("Exploit", nil)
-ExploitTab:CreateToggle({
-    Name = "God Mode (Anti-Knock)",
-    CurrentValue = false,
-    Flag = "God",
-    Callback = function(Value) Config.GodMode = Value end,
-})
-ExploitTab:CreateToggle({
-    Name = "Speed Hack",
-    CurrentValue = false,
-    Flag = "Speed",
-    Callback = function(Value) Config.WalkSpeed = Value end,
-})
-ExploitTab:CreateSlider({
-    Name = "Speed Value",
-    Range = {16, 150},
-    Increment = 1,
-    Suffix = "WalkSpeed",
-    CurrentValue = 50,
-    Flag = "SpeedVal",
-    Callback = function(Value) Config.SpeedValue = Value end,
-})
-
--- ═══════════════════════════════════════════════════════════
--- LOGIKA 1: ESP (HIGHLIGHT & GENERATOR)
+-- 3. VISUAL: ESP, GENERATOR, & TARGET LINE
 -- ═══════════════════════════════════════════════════════════
 local espCache = {}
 local genCache = {}
+local Drawings = {}
+
+-- Setup Target Line (Drawing API)
+pcall(function()
+    Drawings.line = Drawing.new("Line")
+    Drawings.line.Thickness = 1
+    Drawings.line.Color = Color3.fromRGB(0, 255, 100)
+    Drawings.line.Visible = false
+
+    Drawings.text = Drawing.new("Text")
+    Drawings.text.Size = 16
+    Drawings.text.Center = true
+    Drawings.text.Outline = true
+    Drawings.text.Color = Color3.fromRGB(0, 255, 100)
+    Drawings.text.Visible = false
+end)
 
 local function updateESP()
-    -- Player/Bot ESP
+    -- Player/Bot ESP (Highlight)
     if Config.ESP then
         for _, plr in ipairs(Players:GetPlayers()) do
             if plr ~= LocalPlayer and plr.Character then
@@ -112,7 +72,7 @@ local function updateESP()
                     h.FillColor = Color3.fromRGB(255, 0, 0)
                     h.OutlineColor = Color3.fromRGB(255, 255, 255)
                     h.FillTransparency = 0.5
-                    h.Parent = LocalPlayer:WaitForChild("PlayerGui")
+                    h.Parent = (gethui and gethui()) or game.CoreGui
                     espCache[plr] = h
                 end
                 espCache[plr].Adornee = plr.Character
@@ -122,7 +82,7 @@ local function updateESP()
         for _, h in pairs(espCache) do h.Adornee = nil end
     end
     
-    -- Generator ESP (Cari objek bernama 'Generator')
+    -- Generator ESP
     if Config.GenESP then
         for _, obj in ipairs(Workspace:GetChildren()) do
             if obj:IsA("Model") and obj.Name:lower():find("generator") then
@@ -131,7 +91,7 @@ local function updateESP()
                     bb.Size = UDim2.new(0, 100, 0, 50)
                     bb.StudsOffset = Vector3.new(0, 5, 0)
                     bb.AlwaysOnTop = true
-                    bb.Parent = LocalPlayer:WaitForChild("PlayerGui")
+                    bb.Parent = (gethui and gethui()) or game.CoreGui
                     local t = Instance.new("TextLabel", bb)
                     t.Size = UDim2.new(1, 0, 1, 0)
                     t.BackgroundTransparency = 1
@@ -149,21 +109,30 @@ local function updateESP()
 end
 
 -- ═══════════════════════════════════════════════════════════
--- LOGIKA 2: AUTO GEN & GOD MODE
+-- 4. AUTO GENERATOR (MAX POWER)
 -- ═══════════════════════════════════════════════════════════
 local function doSkillCheck()
     if not Config.AutoGen then return end
     local pg = LocalPlayer:FindFirstChild("PlayerGui")
     if not pg then return end
+    
+    -- 1. Cari Remote Event (Bypass UI)
+    for _, obj in ipairs(pg:GetDescendants()) do
+        if obj:IsA("RemoteEvent") and (obj.Name:lower():find("skill") or obj.Name:lower():find("hit")) then
+            pcall(function() obj:FireServer(true) end)
+        end
+    end
 
-    -- Delay Legit
-    if Config.LegitGen then task.wait(math.random(15, 40) / 100) end
-
+    -- 2. Cari GUI & Klik
     for _, gui in ipairs(pg:GetDescendants()) do
-        if gui.Name:lower():find("skill") or gui.Name:lower():find("generator") or gui.Name:lower():find("qte") then
+        if gui.Name:lower():find("skill") or gui.Name:lower():find("qte") or gui.Name:lower():find("generator") then
             for _, btn in ipairs(gui:GetDescendants()) do
                 if btn:IsA("TextButton") or btn:IsA("ImageButton") then
+                    -- Legit delay
+                    if Config.LegitGen then task.wait(math.random(10, 30) / 100) end
                     pcall(function() btn:Click() end)
+                    -- Kadang VD pakai MouseButton1Click
+                    pcall(function() firesignal(btn.MouseButton1Click) end)
                 end
             end
         end
@@ -171,11 +140,11 @@ local function doSkillCheck()
 end
 
 -- ═══════════════════════════════════════════════════════════
--- LOGIKA 3: SILENT AIM (TARGETING SYSTEM)
+-- 5. TARGETING & SILENT AIM
 -- ═══════════════════════════════════════════════════════════
 local function getClosestTarget()
     local center = Camera.ViewportSize / 2
-    local closest, dist = nil, Config.SilentFOV
+    local closest, dist = nil, 500
     for _, plr in ipairs(Players:GetPlayers()) do
         if plr ~= LocalPlayer and plr.Character then
             local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
@@ -217,12 +186,12 @@ pcall(function()
 end)
 
 -- ═══════════════════════════════════════════════════════════
--- MAIN LOOP (THROTTLED)
+-- 6. MAIN LOOP (ANTI LAG)
 -- ═══════════════════════════════════════════════════════════
 local loopAccum = 0
-RunService.Heartbeat:Connect(function(dt)
+RunService.RenderStepped:Connect(function(dt)
     loopAccum += dt
-    if loopAccum < 0.1 then return end
+    if loopAccum < 0.05 then return end
     loopAccum = 0
     
     updateESP()
@@ -231,16 +200,29 @@ RunService.Heartbeat:Connect(function(dt)
     local char = LocalPlayer.Character
     if char then
         local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then
-            if Config.GodMode then
-                hum.Health = hum.MaxHealth
-                hum.PlatformStand = false
-            end
-            if Config.WalkSpeed then
-                hum.WalkSpeed = Config.SpeedValue
-            end
+        if hum and Config.GodMode then
+            hum.Health = hum.MaxHealth
+            hum.PlatformStand = false
         end
+    end
+
+    -- Update Target Line
+    local target = getClosestTarget()
+    if target and Config.SilentAim then
+        local sp, on = Camera:WorldToViewportPoint(target.Position)
+        if on then
+            local center = Camera.ViewportSize / 2
+            Drawings.line.From = Vector2.new(center.X, Camera.ViewportSize.Y)
+            Drawings.line.To = Vector2.new(sp.X, sp.Y)
+            Drawings.line.Visible = true
+            Drawings.text.Text = "LOCKED 100%"
+            Drawings.text.Position = Vector2.new(sp.X, sp.Y - 20)
+            Drawings.text.Visible = true
+        end
+    else
+        Drawings.line.Visible = false
+        Drawings.text.Visible = false
     end
 end)
 
-print("[Flaps Hub v10] Loaded — Ultimate Edition.")
+print("[Flaps Hub v11] Loaded — Max Power Active.")
